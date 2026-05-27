@@ -19,11 +19,11 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   
-  // Details Form State
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [preferredLanguage, setPreferredLanguage] = useState('en');
+  const [avatar, setAvatar] = useState(null);
   const [detailsMessage, setDetailsMessage] = useState(null);
   const [updatingDetails, setUpdatingDetails] = useState(false);
 
@@ -93,16 +93,30 @@ export default function Profile() {
     setUpdatingDetails(true);
     setDetailsMessage(null);
     try {
-      const res = await api.put('/profile', {
-        name,
-        phone,
-        timezone,
-        preferred_language: preferredLanguage
+      const formData = new FormData();
+      formData.append('_method', 'PUT');
+      formData.append('name', name);
+      formData.append('phone', phone);
+      formData.append('timezone', timezone);
+      formData.append('preferred_language', preferredLanguage);
+      if (avatar) {
+        formData.append('avatar', avatar);
+      }
+
+      const res = await api.post('/profile', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
+      
       setProfile(res.data.user);
       setDetailsMessage({ type: 'success', text: res.data.message });
-      // Update local storage username if needed
+      // Update local storage username and avatar
       localStorage.setItem('user_name', res.data.user.name);
+      if (res.data.user.avatar) {
+        localStorage.setItem('user_avatar', res.data.user.avatar);
+      }
+      
+      // Dispatch custom event to update Navbar globally
+      window.dispatchEvent(new Event('profile-updated'));
     } catch (err) {
       console.error(err);
       setDetailsMessage({ type: 'error', text: err.response?.data?.message || 'Failed to update details.' });
@@ -282,6 +296,29 @@ export default function Profile() {
                   )}
 
                   <form onSubmit={handleUpdateDetails} className="space-y-6">
+                    {/* Avatar Upload */}
+                    <div className="flex items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
+                      <div className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                        {avatar ? (
+                          <img src={URL.createObjectURL(avatar)} alt="Avatar preview" className="w-full h-full object-cover" />
+                        ) : profile?.avatar ? (
+                          <img src={profile.avatar.startsWith('http') ? profile.avatar : `http://localhost:8000${profile.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                        ) : (
+                          <User className="w-8 h-8 text-slate-400" />
+                        )}
+                      </div>
+                      <div>
+                        <label className="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Profile Photo</label>
+                        <input 
+                          type="file" 
+                          accept="image/*"
+                          onChange={(e) => setAvatar(e.target.files[0])}
+                          className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:uppercase file:tracking-widest file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"
+                        />
+                        <p className="text-[10px] text-slate-400 mt-2">Recommended: Square image, max 2MB.</p>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 font-bold">Display Name</label>

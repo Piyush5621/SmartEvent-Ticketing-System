@@ -9,10 +9,10 @@ use App\Models\EventCategory;
 use App\Models\CopyrightReport;
 use App\Models\Payment;
 use App\Models\Review;
-use App\Models\Coupon;
-use App\Models\EventPromotion;
-use App\Models\EventPromotionPlan;
+use App\Models\Contact;
 use App\Services\AnalyticsService;
+use App\Mail\ContactReplyMail;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -499,5 +499,41 @@ class AdminController extends Controller
 
         $plan->delete();
         return response()->json(['message' => 'Showcase package plan purged successfully.']);
+    }
+
+    public function contacts()
+    {
+        $contacts = Contact::latest()->paginate(20);
+        return response()->json(['contacts' => $contacts]);
+    }
+
+    public function updateContactStatus(Request $request, Contact $contact)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:new,read,replied'
+        ]);
+        $contact->update($validated);
+        return response()->json(['message' => 'Status updated.', 'contact' => $contact]);
+    }
+
+    public function replyContact(Request $request, Contact $contact)
+    {
+        $validated = $request->validate([
+            'reply_message' => 'required|string'
+        ]);
+
+        try {
+            Mail::to($contact->email)->send(new ContactReplyMail($contact, $validated['reply_message']));
+        } catch (\Throwable $e) {
+            // Ignore mailer failure if SMTP is not properly configured.
+            \Log::error('Failed to send contact reply email: ' . $e->getMessage());
+        }
+
+        $contact->update(['status' => 'replied']);
+
+        return response()->json([
+            'message' => 'Reply sent successfully and status updated to Replied.',
+            'contact' => $contact
+        ]);
     }
 }

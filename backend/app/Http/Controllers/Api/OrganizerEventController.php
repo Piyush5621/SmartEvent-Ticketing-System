@@ -9,6 +9,8 @@ use App\Models\Venue;
 use App\Models\TicketType;
 use App\Models\Coupon;
 use App\Models\Review;
+use App\Mail\ReviewReplyMail;
+use Illuminate\Support\Facades\Mail;
 use App\Models\Ticket;
 use App\Models\Payment;
 use App\Models\Refund;
@@ -514,11 +516,35 @@ class OrganizerEventController extends Controller
 
         $activeCount = Event::where('organizer_id', $organizer->id)->count();
 
-        // Mock chart history
+        // Calculate real chart history (last 5 months)
+        $months = [];
+        $revenueData = [];
+        for ($i = 4; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $months[] = $month->format('M');
+            $revenue = Payment::whereIn('event_id', $eventIds)
+                ->where('status', 'completed')
+                ->whereYear('created_at', $month->year)
+                ->whereMonth('created_at', $month->month)
+                ->sum('amount');
+            $revenueData[] = (float) $revenue;
+        }
+
         $chartData = [
-            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
-            'revenue' => [15000, 24000, 18000, 35000, $totalRevenue]
+            'labels' => $months,
+            'revenue' => $revenueData
         ];
+
+        // Check-in Execution
+        $checkInPercentage = $totalTickets > 0 ? (int) round(($totalAttendance / $totalTickets) * 100) : 0;
+        
+        // Curation Score (Average Review Rating)
+        $avgRating = \App\Models\Review::whereIn('event_id', $eventIds)->avg('rating');
+        if ($avgRating === null) {
+            $curationScore = 100; // Default if no reviews
+        } else {
+            $curationScore = (int) round(($avgRating / 5) * 100);
+        }
 
         return response()->json([
             'totalRevenue' => (float) $totalRevenue,
@@ -526,6 +552,10 @@ class OrganizerEventController extends Controller
             'totalAttendance' => (int) $totalAttendance,
             'activeEvents' => $activeCount,
             'chartData' => $chartData,
+            'resonance' => [
+                'curationScore' => $curationScore,
+                'checkInExecution' => $checkInPercentage
+            ]
         ]);
     }
 
@@ -624,6 +654,32 @@ class OrganizerEventController extends Controller
         $review->update(['is_approved' => true]);
 
         return response()->json(['message' => 'Review approved successfully.']);
+    }
+
+    public function replyToReview(Request $request, Review $review)
+    {
+        // Authorize that the organizer owns the event this review is for
+        if ($review->event->organizer_id !== auth()->id()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'replyMessage' => 'required|string',
+            'customNote' => 'nullable|string',
+        ]);
+
+        try {
+            Mail::to($review->user->email)->send(new ReviewReplyMail(
+                $review->event,
+                $review->user->name,
+                $request->replyMessage,
+                $request->customNote
+            ));
+
+            return response()->json(['message' => 'Reply sent successfully.']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Failed to send reply email.', 'error' => $e->getMessage()], 500);
+        }
     }
 
     public function reviewsDestroy(Review $review)

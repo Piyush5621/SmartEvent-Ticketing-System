@@ -61,6 +61,7 @@ class Event extends Model implements HasMedia
     public function copyrightReports() { return $this->hasMany(CopyrightReport::class); }
     public function promotions() { return $this->hasMany(EventPromotion::class); }
     public function activePromotion() { return $this->hasOne(EventPromotion::class)->where('status', 'approved')->where('end_date', '>', now()); }
+    public function reviews() { return $this->hasMany(Review::class); }
 
     // Scopes
     public function scopePublished($q) { return $q->where('status', 'published'); }

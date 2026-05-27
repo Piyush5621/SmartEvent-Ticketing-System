@@ -182,13 +182,14 @@ class OrganizerController extends Controller
         $organizer = $request->user();
         $eventIds = $organizer->organizedEvents()->pluck('id');
 
-        $reports = \App\Models\CopyrightReport::with(['event', 'user'])
+        $receivedReports = \App\Models\CopyrightReport::with(['event', 'user'])
             ->whereIn('event_id', $eventIds)
             ->latest()
             ->get()
             ->map(function ($report) {
                 return [
                     'id' => $report->id,
+                    'event_id' => $report->event_id,
                     'event_name' => $report->event->title,
                     'subject' => $report->subject,
                     'description' => $report->description,
@@ -199,6 +200,30 @@ class OrganizerController extends Controller
                 ];
             });
 
-        return response()->json(['data' => $reports]);
+        $filedReports = \App\Models\CopyrightReport::with(['event.organizer', 'user'])
+            ->where('user_id', $organizer->id)
+            ->latest()
+            ->get()
+            ->map(function ($report) {
+                return [
+                    'id' => $report->id,
+                    'event_id' => $report->event_id,
+                    'event_name' => $report->event ? $report->event->title : 'Unknown Event',
+                    'reported_organizer' => $report->event && $report->event->organizer ? $report->event->organizer->name : 'Unknown Organizer',
+                    'subject' => $report->subject,
+                    'description' => $report->description,
+                    'evidence_url' => $report->evidence_url,
+                    'status' => $report->status,
+                    'reporter_name' => $report->user->name,
+                    'created_at' => $report->created_at->diffForHumans(),
+                ];
+            });
+
+        return response()->json([
+            'data' => [
+                'received' => $receivedReports,
+                'filed' => $filedReports,
+            ]
+        ]);
     }
 }

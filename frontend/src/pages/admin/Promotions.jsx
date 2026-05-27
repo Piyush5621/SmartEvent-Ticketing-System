@@ -26,6 +26,7 @@ export default function Promotions() {
     activeCount: 0
   });
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('queue');
 
   // Modal states for pricing package CRUD
   const [planModalOpen, setPlanModalOpen] = useState(false);
@@ -206,14 +207,39 @@ export default function Promotions() {
           </div>
         </div>
 
-        {/* Main Content Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Main Content Layout with Tabs */}
+        <div className="flex items-center gap-6 border-b border-slate-100 dark:border-slate-800 pb-px mb-8">
+          <button
+            onClick={() => setActiveTab('queue')}
+            className={`pb-4 text-[10px] font-black uppercase tracking-widest border-b-2 transition-colors shrink-0 ${
+              activeTab === 'queue' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+            }`}
+          >
+            Showcase Queue
+          </button>
+          <button
+            onClick={() => setActiveTab('manual')}
+            className={`pb-4 text-[10px] font-black uppercase tracking-widest border-b-2 transition-colors shrink-0 ${
+              activeTab === 'manual' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+            }`}
+          >
+            Manual Controls
+          </button>
+          <button
+            onClick={() => setActiveTab('plans')}
+            className={`pb-4 text-[10px] font-black uppercase tracking-widest border-b-2 transition-colors shrink-0 ${
+              activeTab === 'plans' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+            }`}
+          >
+            Pricing Packages
+          </button>
+        </div>
+
+        <div className="w-full">
           
-          {/* Left: Request list & Manual overrides */}
-          <div className="lg:col-span-8 space-y-8">
-            
-            {/* Request Queue Table */}
-            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2.5rem] overflow-hidden shadow-sm">
+          {/* Tab 1: Request Queue */}
+          {activeTab === 'queue' && (
+            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2.5rem] overflow-hidden shadow-sm animate-fade-in">
               <div className="p-8 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <h3 className="text-lg font-serif text-slate-900 dark:text-white font-bold">Showcase Requests Queue</h3>
                 <p className="text-xs text-slate-400 mt-1">Review host paid campaigns and assign them slots in the homepage slideshow carousel.</p>
@@ -310,9 +336,11 @@ export default function Promotions() {
                 </table>
               </div>
             </section>
+          )}
 
-            {/* Manual Slide Controls */}
-            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2.5rem] overflow-hidden shadow-sm">
+          {/* Tab 2: Manual Slide Controls */}
+          {activeTab === 'manual' && (
+            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2.5rem] overflow-hidden shadow-sm animate-fade-in">
               <div className="p-8 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <h3 className="text-lg font-serif text-slate-900 dark:text-white font-bold">Slideshow Display Control (Manual Override)</h3>
                 <p className="text-xs text-slate-400 mt-1">Directly feature or unfeature upcoming event banners on the home hero slider.</p>
@@ -392,12 +420,11 @@ export default function Promotions() {
                 </table>
               </div>
             </section>
+          )}
 
-          </div>
-
-          {/* Right: Packages pricing CRUD */}
-          <div className="lg:col-span-4 space-y-6">
-            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-[2.5rem] shadow-sm">
+          {/* Tab 3: Packages pricing CRUD */}
+          {activeTab === 'plans' && (
+            <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-[2.5rem] shadow-sm animate-fade-in">
               <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div>
                   <h3 className="text-lg font-serif text-slate-900 dark:text-white font-bold leading-tight">Showcase Plans</h3>
@@ -454,7 +481,7 @@ export default function Promotions() {
                 )}
               </div>
             </section>
-          </div>
+          )}
 
         </div>
 

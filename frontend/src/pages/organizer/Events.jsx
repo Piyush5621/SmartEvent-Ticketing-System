@@ -23,6 +23,7 @@ import {
 export default function Events() {
   const navigate = useNavigate();
   const [events, setEvents] = useState([]);
+  const [filter, setFilter] = useState('all');
   const [stats, setStats] = useState({ activeCount: 0, totalResonance: 0, totalRevenue: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -236,6 +237,23 @@ export default function Events() {
           </div>
         </div>
 
+        {/* Filter Tabs */}
+        <div className="flex items-center gap-3 overflow-x-auto pb-2 custom-scrollbar">
+          {['all', 'upcoming', 'live', 'past'].map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all shrink-0 ${
+                filter === f 
+                  ? 'bg-primary text-white shadow-md shadow-primary/20' 
+                  : 'bg-white text-slate-500 border border-slate-200 hover:border-primary/30 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:border-primary/50'
+              }`}
+            >
+              {f} Events
+            </button>
+          ))}
+        </div>
+
         {/* Blueprint table listing */}
         {loading ? (
           <div className="py-24 flex flex-col items-center gap-4">
@@ -255,7 +273,17 @@ export default function Events() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
-                  {events.map((evt) => {
+                  {events.filter(evt => {
+                    if (filter === 'all') return true;
+                    const now = new Date();
+                    const start = new Date(evt.start_date);
+                    const end = new Date(evt.end_date);
+                    
+                    if (filter === 'upcoming') return start > now;
+                    if (filter === 'live') return start <= now && end >= now;
+                    if (filter === 'past') return end < now;
+                    return true;
+                  }).map((evt) => {
                     const isDraft = evt.status === 'draft';
                     const isPublished = evt.status === 'published';
                     const isCancelled = evt.status === 'cancelled';
@@ -267,6 +295,8 @@ export default function Events() {
                             <span>{evt.category?.name}</span>
                             <span>&bull;</span>
                             <span>{new Date(evt.start_date).toLocaleDateString()}</span>
+                            <span>&bull;</span>
+                            <span>{new Date(evt.end_date).toLocaleDateString()}</span>
                           </div>
                         </td>
                         <td className="px-6 py-5 uppercase tracking-wider text-[10px]">

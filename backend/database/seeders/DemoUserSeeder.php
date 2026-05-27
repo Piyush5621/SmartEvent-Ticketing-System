@@ -28,6 +28,7 @@ class DemoUserSeeder extends Seeder
                 'name' => 'John Organizer',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'is_approved' => true,
             ]
         );
         $organizer->assignRole('organizer');

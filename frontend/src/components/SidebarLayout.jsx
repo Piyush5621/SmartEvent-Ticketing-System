@@ -42,6 +42,13 @@ export default function SidebarLayout({ children, type = 'user' }) {
       }
     }
     fetchUser();
+
+    const handleProfileUpdate = () => {
+      // Re-fetch user on profile update
+      fetchUser();
+    };
+    window.addEventListener('profile-updated', handleProfileUpdate);
+    return () => window.removeEventListener('profile-updated', handleProfileUpdate);
   }, []);
 
   const handleLogout = async () => {
@@ -54,6 +61,7 @@ export default function SidebarLayout({ children, type = 'user' }) {
       localStorage.removeItem('api_token');
       localStorage.removeItem('user_name');
       localStorage.removeItem('user_role');
+      localStorage.removeItem('user_avatar');
       navigate('/login');
     }
   };
@@ -71,6 +79,8 @@ export default function SidebarLayout({ children, type = 'user' }) {
       { name: 'Events Management', path: '/organizer/events', icon: Ticket },
       { name: 'Coupons Create', path: '/organizer/coupons', icon: Tag },
       { name: 'User Control', path: '/organizer/attendees', icon: Users },
+      { name: 'Experience Reviews', path: '/organizer/reviews', icon: MessageSquare },
+      { name: 'Copyright Audits', path: '/organizer/copyright', icon: ShieldAlert },
       { name: 'Back to Explorer', path: '/dashboard', icon: ArrowLeft, raw: true },
     ],
     admin: [
@@ -81,6 +91,9 @@ export default function SidebarLayout({ children, type = 'user' }) {
       { name: 'Showcase Ad Ads', path: '/admin/promotions', icon: Sparkles },
       { name: 'Events Moderation', path: '/admin/events', icon: FolderLock },
       { name: 'Host Approvals', path: '/admin/organizers/pending', icon: Users },
+      { name: 'Inbox & Messages', path: '/admin/contacts', icon: MessageSquare },
+      { name: 'Copyright Claims', path: '/admin/claims', icon: ShieldAlert },
+      { name: 'Experience Reviews', path: '/admin/reviews', icon: MessageSquare },
       { name: 'Revenue Commissions', path: '/admin/revenue', icon: Scale },
       { name: 'Back to Explorer', path: '/dashboard', icon: ArrowLeft, raw: true },
     ]
@@ -116,8 +129,12 @@ export default function SidebarLayout({ children, type = 'user' }) {
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <div className="w-9 h-9 rounded-lg bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase">
-            {user.name.substring(0, 2)}
+          <div className="w-9 h-9 rounded-lg bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase overflow-hidden">
+            {user.avatar ? (
+              <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+            ) : (
+              user.name.substring(0, 2)
+            )}
           </div>
         </div>
       </header>
@@ -156,11 +173,22 @@ export default function SidebarLayout({ children, type = 'user' }) {
           {/* User Node Panel */}
           {!collapsed && (
             <div className="mb-8 p-5 bg-cream/35 dark:bg-slate-800/20 border border-slate-50 dark:border-slate-800/50 rounded-2xl">
-              <span className={`text-[8px] font-black uppercase tracking-[0.2em] block mb-1.5 ${sidebarColor}`}>
+              <span className={`text-[8px] font-black uppercase tracking-[0.2em] block mb-2 ${sidebarColor}`}>
                 {sidebarTitle}
               </span>
-              <h4 className="text-sm font-bold truncate text-slate-850 dark:text-slate-100">{user.name}</h4>
-              <p className="text-[10px] text-slate-450 dark:text-slate-400 font-bold uppercase tracking-wider mt-0.5">{user.role}</p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
+                  {user.avatar ? (
+                    <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-5 h-5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold truncate text-slate-850 dark:text-slate-100">{user.name}</h4>
+                  <p className="text-[10px] text-slate-450 dark:text-slate-400 font-bold uppercase tracking-wider mt-0.5">{user.role}</p>
+                </div>
+              </div>
             </div>
           )}
 
@@ -227,10 +255,19 @@ export default function SidebarLayout({ children, type = 'user' }) {
               </div>
 
               <div className="mb-6 p-4 bg-cream/35 dark:bg-slate-800/30 rounded-xl">
-                <span className={`text-[8px] font-black uppercase tracking-[0.2em] block mb-1.5 ${sidebarColor}`}>
+                <span className={`text-[8px] font-black uppercase tracking-[0.2em] block mb-2 ${sidebarColor}`}>
                   {sidebarTitle}
                 </span>
-                <h4 className="text-xs font-bold truncate text-slate-850 dark:text-slate-100">{user.name}</h4>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
+                    {user.avatar ? (
+                      <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
+                  </div>
+                  <h4 className="text-xs font-bold truncate text-slate-850 dark:text-slate-100">{user.name}</h4>
+                </div>
               </div>
 
               <nav className="space-y-1">

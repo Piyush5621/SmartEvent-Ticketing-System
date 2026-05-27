@@ -24,6 +24,8 @@ import OrganizerAnalytics from './pages/organizer/Analytics';
 import OrganizerPromote from './pages/organizer/Promote';
 import OrganizerCoupons from './pages/organizer/Coupons';
 import OrganizerGlobalAttendees from './pages/organizer/GlobalAttendees';
+import OrganizerReviews from './pages/organizer/Reviews';
+import OrganizerCopyright from './pages/organizer/Copyright';
 // Admin Pages
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminUsers from './pages/admin/Users';
@@ -33,6 +35,9 @@ import AdminPromotions from './pages/admin/Promotions';
 import AdminEvents from './pages/admin/Events';
 import AdminOrganizers from './pages/admin/Organizers';
 import AdminRevenue from './pages/admin/Revenue';
+import AdminClaims from './pages/admin/CopyrightClaims';
+import AdminReviews from './pages/admin/Reviews';
+import AdminContacts from './pages/admin/Contacts';
 
 // Static Pages
 import About from './pages/About';
@@ -83,6 +88,8 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/events" element={<EventListing />} />
         <Route path="/events/:slug" element={<EventDetail />} />
         <Route path="/login" element={<Login />} />
@@ -90,7 +97,6 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/help" element={<Help />} />
@@ -115,6 +121,8 @@ function App() {
         <Route path="/organizer/analytics" element={<RoleProtectedRoute allowedRoles={['organizer']}><OrganizerAnalytics /></RoleProtectedRoute>} />
         <Route path="/organizer/coupons" element={<RoleProtectedRoute allowedRoles={['organizer']}><OrganizerCoupons /></RoleProtectedRoute>} />
         <Route path="/organizer/attendees" element={<RoleProtectedRoute allowedRoles={['organizer']}><OrganizerGlobalAttendees /></RoleProtectedRoute>} />
+        <Route path="/organizer/reviews" element={<RoleProtectedRoute allowedRoles={['organizer']}><OrganizerReviews /></RoleProtectedRoute>} />
+        <Route path="/organizer/copyright" element={<RoleProtectedRoute allowedRoles={['organizer']}><OrganizerCopyright /></RoleProtectedRoute>} />
         {/* Admin Control Room Routes */}
         <Route path="/admin/dashboard" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminDashboard /></RoleProtectedRoute>} />
         <Route path="/admin/users" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminUsers /></RoleProtectedRoute>} />
@@ -124,6 +132,9 @@ function App() {
         <Route path="/admin/events" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminEvents /></RoleProtectedRoute>} />
         <Route path="/admin/organizers/pending" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminOrganizers /></RoleProtectedRoute>} />
         <Route path="/admin/revenue" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminRevenue /></RoleProtectedRoute>} />
+        <Route path="/admin/claims" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminClaims /></RoleProtectedRoute>} />
+        <Route path="/admin/reviews" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminReviews /></RoleProtectedRoute>} />
+        <Route path="/admin/contacts" element={<RoleProtectedRoute allowedRoles={['admin']}><AdminContacts /></RoleProtectedRoute>} />
 
         {/* Catch-all Redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />

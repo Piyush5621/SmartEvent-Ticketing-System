@@ -33,6 +33,16 @@ export default function Analytics() {
     fetchAnalytics();
   }, []);
 
+  const chartRevenues = data?.chartData?.revenue || [0, 0, 0, 0, 0];
+  const chartLabels = data?.chartData?.labels || ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+  const maxRevenue = Math.max(...chartRevenues, 100);
+  const getY = (val) => 200 - ((val / maxRevenue) * 180);
+  const points = chartRevenues.map((val, index) => ({ x: 50 + (index * 127.5), y: getY(val) }));
+  const pathD = points.length > 0 ? `M ${points.map(p => `${p.x} ${p.y}`).join(' L ')}` : '';
+  
+  const curationScore = data?.resonance?.curationScore ?? 100;
+  const checkInExecution = data?.resonance?.checkInExecution ?? 0;
+
   return (
     <SidebarLayout type="organizer">
       <div className="space-y-8 text-left animate-slide-up">
@@ -147,7 +157,7 @@ export default function Analytics() {
 
                     {/* Chart path line */}
                     <path 
-                      d="M 50 180 L 177.5 130 L 305 160 L 432.5 80 L 560 50" 
+                      d={pathD} 
                       fill="none" 
                       stroke="#4E7D5B" 
                       strokeWidth="3.5" 
@@ -156,23 +166,19 @@ export default function Analytics() {
                     />
 
                     {/* Glowing dots */}
-                    <circle cx="50" cy="180" r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
-                    <circle cx="177.5" cy="130" r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
-                    <circle cx="305" cy="160" r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
-                    <circle cx="432.5" cy="80" r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
-                    <circle cx="560" cy="50" r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
+                    {points.map((p, i) => (
+                      <circle key={i} cx={p.x} cy={p.y} r="5" fill="#4E7D5B" stroke="#ffffff" strokeWidth="2" className="dark:stroke-slate-900" />
+                    ))}
 
                     {/* X axis labels */}
-                    <text x="50" y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">JAN</text>
-                    <text x="177.5" y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">FEB</text>
-                    <text x="305" y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">MAR</text>
-                    <text x="432.5" y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">APR</text>
-                    <text x="560" y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">MAY</text>
+                    {chartLabels.map((label, i) => (
+                      <text key={i} x={50 + (i * 127.5)} y="218" textAnchor="middle" fontSize="10" fontWeight="bold" fill="#94a3b8">{label.toUpperCase()}</text>
+                    ))}
 
                     {/* Y axis labels */}
-                    <text x="40" y="25" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹40k</text>
-                    <text x="40" y="85" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹25k</text>
-                    <text x="40" y="145" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹10k</text>
+                    <text x="40" y="25" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹{maxRevenue >= 1000 ? (maxRevenue/1000).toFixed(1) + 'k' : maxRevenue}</text>
+                    <text x="40" y="85" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹{Math.round(maxRevenue * 0.66) >= 1000 ? (Math.round(maxRevenue * 0.66)/1000).toFixed(1) + 'k' : Math.round(maxRevenue * 0.66)}</text>
+                    <text x="40" y="145" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹{Math.round(maxRevenue * 0.33) >= 1000 ? (Math.round(maxRevenue * 0.33)/1000).toFixed(1) + 'k' : Math.round(maxRevenue * 0.33)}</text>
                     <text x="40" y="204" textAnchor="end" fontSize="10" fontWeight="bold" fill="#94a3b8">₹0</text>
                   </svg>
                 </div>
@@ -189,20 +195,20 @@ export default function Analytics() {
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
                       <span>Curation score</span>
-                      <span className="text-[#4E7D5B]">96% Excellent</span>
+                      <span className="text-[#4E7D5B]">{curationScore}% {curationScore >= 80 ? 'Excellent' : curationScore >= 50 ? 'Good' : 'Needs Work'}</span>
                     </div>
                     <div className="h-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#4E7D5B] rounded-full" style={{ width: '96%' }}></div>
+                      <div className="h-full bg-[#4E7D5B] rounded-full transition-all duration-1000" style={{ width: `${curationScore}%` }}></div>
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
                       <span>Check-In execution</span>
-                      <span className="text-[#4E7D5B]">88% Complete</span>
+                      <span className="text-[#4E7D5B]">{checkInExecution}% Complete</span>
                     </div>
                     <div className="h-2 w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#4E7D5B] rounded-full" style={{ width: '88%' }}></div>
+                      <div className="h-full bg-[#4E7D5B] rounded-full transition-all duration-1000" style={{ width: `${checkInExecution}%` }}></div>
                     </div>
                   </div>
                 </div>

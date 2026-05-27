@@ -10,7 +10,8 @@ export default function Navbar() {
     const token = localStorage.getItem('token') || localStorage.getItem('api_token');
     const name = localStorage.getItem('user_name');
     const role = localStorage.getItem('user_role');
-    return token && name ? { name, role } : null;
+    const avatar = localStorage.getItem('user_avatar');
+    return token && name ? { name, role, avatar } : null;
   });
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -35,6 +36,11 @@ export default function Navbar() {
           localStorage.setItem('user_name', response.data.name);
           localStorage.setItem('user_role', response.data.role);
           localStorage.setItem('is_approved', response.data.is_approved);
+          if (response.data.avatar) {
+            localStorage.setItem('user_avatar', response.data.avatar);
+          } else {
+            localStorage.removeItem('user_avatar');
+          }
         } catch (err) {
           console.error('Failed to load user', err);
           // Token expired or invalid
@@ -42,6 +48,7 @@ export default function Navbar() {
           localStorage.removeItem('api_token');
           localStorage.removeItem('user_name');
           localStorage.removeItem('user_role');
+          localStorage.removeItem('user_avatar');
           setUser(null);
         }
       } else {
@@ -49,6 +56,21 @@ export default function Navbar() {
       }
     }
     fetchUser();
+
+    // Listen for global profile updates
+    const handleProfileUpdate = () => {
+      setUser(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          name: localStorage.getItem('user_name') || prev.name,
+          avatar: localStorage.getItem('user_avatar')
+        };
+      });
+    };
+    window.addEventListener('profile-updated', handleProfileUpdate);
+    
+    return () => window.removeEventListener('profile-updated', handleProfileUpdate);
   }, [token]);
 
   const handleLogout = async () => {
@@ -61,6 +83,7 @@ export default function Navbar() {
       localStorage.removeItem('api_token');
       localStorage.removeItem('user_name');
       localStorage.removeItem('user_role');
+      localStorage.removeItem('user_avatar');
       setUser(null);
       setDropdownOpen(false);
       navigate('/login');
@@ -97,6 +120,9 @@ export default function Navbar() {
           <Link to="/about" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] hover:text-[#4E7D5B] transition-colors">
             About Us
           </Link>
+          <Link to="/contact" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-[0.2em] hover:text-[#4E7D5B] transition-colors">
+            Contact
+          </Link>
         </div>
 
         {/* Right Side Actions */}
@@ -109,8 +135,12 @@ export default function Navbar() {
                 onClick={() => setDropdownOpen(!dropdownOpen)} 
                 className="flex items-center gap-2 focus:outline-none cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase shadow-sm">
-                  {user.name.substring(0, 2)}
+                <div className="w-10 h-10 rounded-xl bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase shadow-sm overflow-hidden">
+                  {user.avatar ? (
+                    <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    user.name.substring(0, 2)
+                  )}
                 </div>
               </button>
 

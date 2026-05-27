@@ -32,6 +32,10 @@ export default function EventDetail() {
   const [activeTab, setActiveTab] = useState('about');
   const [timeLeft, setTimeLeft] = useState(null);
   
+  // Reviews & Claims State
+  const [reviews, setReviews] = useState([]);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  
   // Form/Interactive State
   const [selectedType, setSelectedType] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -64,9 +68,10 @@ export default function EventDetail() {
           setSelectedType(data.ticket_types[0].id);
         }
         setError(null);
+        fetchReviews(data.id);
       } catch (err) {
-        console.error(err);
-        setError('Failed to fetch the requested experience node. Please verify the link or network status.');
+        console.error("fetchEventDetail error:", err);
+        setError(`Failed: ${err.message || err.toString()}`);
       } finally {
         setLoading(false);
       }
@@ -162,6 +167,39 @@ export default function EventDetail() {
     }
   };
 
+  async function fetchReviews(eventId) {
+    try {
+      const res = await api.get(`/events/${eventId}/reviews`);
+      setReviews(res.data || []);
+    } catch (err) {
+      console.error('Failed to fetch reviews', err);
+    }
+  }
+
+  const handleCopyrightClaim = async () => {
+    const description = window.prompt("Please provide details for this copyright claim:");
+    if (!description) return;
+
+    try {
+      const res = await api.post(`/events/${event.id}/claim`, { description });
+      alert(res.data.message);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to submit claim.');
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api.post(`/events/${event.id}/reviews`, reviewForm);
+      alert(res.data.message);
+      setReviewForm({ rating: 5, comment: '' });
+      fetchReviews(event.id);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to submit review.');
+    }
+  };
+
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-500 overflow-x-hidden">
@@ -248,6 +286,19 @@ export default function EventDetail() {
                   <Calendar className="w-5 h-5 text-[#4E7D5B]" />
                   <span className="text-sm font-medium">{new Date(event.start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                 </div>
+
+                {currentUser && (currentUser.role === 'organizer' || currentUser.role === 'admin') && currentUser.id !== event.organizer_id && (
+                  <>
+                    <div className="h-8 w-[1px] bg-white/10 hidden sm:block"></div>
+                    <button 
+                      onClick={handleCopyrightClaim}
+                      className="flex items-center gap-2 text-rose-400 hover:text-rose-300 text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer"
+                    >
+                      <ShieldAlert className="w-4 h-4" />
+                      Report Copyright Issue
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -292,6 +343,14 @@ export default function EventDetail() {
                   Coordinates
                 </button>
               )}
+              <button 
+                onClick={() => setActiveTab('reviews')} 
+                className={`pb-4 border-b-2 font-bold text-xs uppercase tracking-widest transition-all shrink-0 cursor-pointer ${
+                  activeTab === 'reviews' ? 'border-[#4E7D5B] text-[#4E7D5B] dark:text-white' : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-650 dark:hover:text-slate-300'
+                }`}
+              >
+                Reviews ({reviews.length})
+              </button>
             </div>
 
             {/* Tab Contents */}
@@ -480,7 +539,99 @@ export default function EventDetail() {
                 </div>
               )}
 
+              {/* TAB: Reviews */}
+              {activeTab === 'reviews' && (
+                <div className="space-y-8 text-left animate-slide-up">
+                  {/* Reviews List */}
+                  <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm">
+                    <h3 className="text-xl font-serif text-slate-900 dark:text-white mb-6 font-bold">Attendee Resonance</h3>
+                    
+                    {reviews.length === 0 ? (
+                      <div className="text-center py-10 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                        <MessageSquare className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+                        <p className="text-sm font-medium text-slate-500">No reviews yet for this event.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        {reviews.map((review) => (
+                          <div key={review.id} className="pb-6 border-b border-slate-100 dark:border-slate-800 last:border-0 last:pb-0">
+                            <div className="flex items-center gap-3 mb-3">
+                              <div className="w-8 h-8 rounded-full bg-[#4E7D5B]/10 text-[#4E7D5B] flex items-center justify-center font-bold text-xs">
+                                {(review.user?.name || 'A').substring(0, 1)}
+                              </div>
+                              <div>
+                                <h5 className="font-bold text-sm text-slate-900 dark:text-white">{review.user?.name || 'Attendee'}</h5>
+                                <div className="flex items-center gap-1 mt-1">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <Star 
+                                      key={star} 
+                                      className={`w-3 h-3 ${star <= review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200 dark:text-slate-700'}`} 
+                                    />
+                                  ))}
+                                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">
+                                    {new Date(review.created_at).toLocaleDateString()}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                            {review.comment && (
+                              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed ml-11">
+                                {review.comment}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
+                  {/* Submit Review Form (for logged in attendees) */}
+                  {currentUser && (
+                    <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-8 rounded-3xl shadow-sm">
+                      <h3 className="text-xl font-serif text-slate-900 dark:text-white mb-6 font-bold">Leave a Review</h3>
+                      <form onSubmit={handleSubmitReview} className="space-y-5">
+                        <div>
+                          <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Rating</label>
+                          <div className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                type="button"
+                                key={star}
+                                onClick={() => setReviewForm(prev => ({ ...prev, rating: star }))}
+                                className="focus:outline-none"
+                              >
+                                <Star 
+                                  className={`w-8 h-8 transition-colors ${
+                                    star <= reviewForm.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200 dark:text-slate-700 hover:text-amber-200'
+                                  }`} 
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Comment (Optional)</label>
+                          <textarea 
+                            value={reviewForm.comment}
+                            onChange={(e) => setReviewForm(prev => ({ ...prev, comment: e.target.value }))}
+                            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 text-sm focus:border-[#4E7D5B] focus:ring-1 focus:ring-[#4E7D5B] outline-none min-h-[100px]"
+                            placeholder="Share your experience..."
+                          />
+                        </div>
+                        <button 
+                          type="submit"
+                          className="bg-[#4E7D5B] hover:bg-[#3D6449] text-white px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors"
+                        >
+                          Submit Review
+                        </button>
+                        <p className="text-[10px] text-slate-400 mt-3 italic">
+                          Note: You must have a ticket for this event to submit a review.
+                        </p>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              )}
 
             </div>
           </div>

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\OrganizerController;
 use App\Http\Controllers\Api\EventBookingController;
@@ -39,8 +40,11 @@ Route::middleware(['throttle:api'])->group(function () {
         Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
         Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
+        Route::get('/home', [EventController::class, 'home']);
+Route::post('/contact', [ContactController::class, 'store']);
         Route::get('/events', [EventController::class, 'index'])->name('events.index');
         Route::get('/events/{slug}', [EventController::class, 'show'])->name('events.show');
+        Route::get('/events/{event}/reviews', [App\Http\Controllers\Api\ReviewController::class, 'index']);
         Route::get('/categories', [AdminController::class, 'categoriesPublic'])->name('categories.public');
 
         Route::middleware('auth:sanctum')->group(function () {
@@ -72,6 +76,9 @@ Route::middleware(['throttle:api'])->group(function () {
             Route::post('/my-tickets/{reference}/transfer', [EventBookingController::class, 'transferTicket']);
             Route::get('/my-tickets/{ticket}/download', [EventBookingController::class, 'downloadTicket']);
             Route::get('/my-waitlists', [TicketController::class, 'waitlists'])->name('waitlists.index');
+            
+            Route::post('/events/{event}/reviews', [App\Http\Controllers\Api\ReviewController::class, 'store']);
+            Route::post('/events/{event}/claim', [App\Http\Controllers\Api\CopyrightReportController::class, 'store']);
 
             // Profile Governance
             Route::get('/profile', [UserProfileController::class, 'show']);
@@ -114,8 +121,12 @@ Route::middleware(['throttle:api'])->group(function () {
                 Route::post('/coupons', [OrganizerController::class, 'couponsStore']);
                 Route::put('/coupons/{coupon}', [OrganizerController::class, 'couponsUpdate']);
                 Route::delete('/coupons/{coupon}', [OrganizerController::class, 'couponsDestroy']);
+                Route::get('/copyright', [OrganizerController::class, 'copyrightReports']);
                 Route::get('/attendees', [OrganizerController::class, 'globalAttendees']);
                 Route::get('/analytics', [OrganizerEventController::class, 'analyticsGlobal']);
+                Route::get('/reviews', [OrganizerEventController::class, 'reviewsIndex']);
+                Route::post('/reviews/{review}/reply', [OrganizerEventController::class, 'replyToReview']);
+                Route::delete('/reviews/{review}', [OrganizerEventController::class, 'reviewsDestroy']);
                 Route::get('/events/{event}/analytics', [OrganizerEventController::class, 'analytics']);
                 Route::get('/events/{event}/attendees', [OrganizerController::class, 'attendees'])->name('events.attendees');
                 Route::post('/events/{event}/scan', [OrganizerEventController::class, 'scan']);
@@ -154,7 +165,16 @@ Route::middleware(['throttle:api'])->group(function () {
                 Route::post('/promotion-plans', [AdminController::class, 'storePromotionPlan']);
                 Route::put('/promotion-plans/{plan}', [AdminController::class, 'updatePromotionPlan']);
                 Route::delete('/promotion-plans/{plan}', [AdminController::class, 'destroyPromotionPlan']);
-                Route::get('/revenue', [AdminController::class, 'revenue']);                
+                Route::get('/revenue', [AdminController::class, 'revenue']);
+                
+                Route::get('/reviews', [AdminController::class, 'reviews']);
+                Route::delete('/reviews/{review}', [AdminController::class, 'destroyReview']);
+                Route::get('/contacts', [AdminController::class, 'contacts']);
+                Route::put('/contacts/{contact}/status', [AdminController::class, 'updateContactStatus']);
+                Route::post('/contacts/{contact}/reply', [AdminController::class, 'replyContact']);
+                
+                Route::get('/claims', [App\Http\Controllers\Api\CopyrightReportController::class, 'index']);
+                Route::put('/claims/{report}', [App\Http\Controllers\Api\CopyrightReportController::class, 'update']);
             });
         });
     });

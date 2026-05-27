@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import Navbar from '../components/Navbar';
-import { MapPin, Calendar, Compass, Search, ChevronLeft, ChevronRight, Crosshair, Trash2 } from 'lucide-react';
+import { MapPin, Calendar, Compass, Search, ChevronLeft, ChevronRight, Crosshair, Trash2, CalendarRange, Filter } from 'lucide-react';
 
 export default function EventListing() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,6 +16,9 @@ export default function EventListing() {
   const [lastItem, setLastItem] = useState(0);
   const [promotedEvents, setPromotedEvents] = useState([]);
   const [activeSlide, setActiveSlide] = useState(0);
+  
+  // Mobile filter toggle
+  const [showFilters, setShowFilters] = useState(false);
 
   // Auto-slide for promoted events
   useEffect(() => {
@@ -28,6 +31,8 @@ export default function EventListing() {
 
   // Search/Filters inputs
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  const [startDate, setStartDate] = useState(searchParams.get('start_date') || '');
+  const [endDate, setEndDate] = useState(searchParams.get('end_date') || '');
   
   // Geolocation locking
   const [locationLocked, setLocationLocked] = useState(
@@ -61,6 +66,8 @@ export default function EventListing() {
         if (searchParams.get('latitude')) params.latitude = searchParams.get('latitude');
         if (searchParams.get('longitude')) params.longitude = searchParams.get('longitude');
         if (searchParams.get('radius')) params.radius = searchParams.get('radius');
+        if (searchParams.get('start_date')) params.start_date = searchParams.get('start_date');
+        if (searchParams.get('end_date')) params.end_date = searchParams.get('end_date');
         params.page = currentPage;
 
         const response = await api.get('/events', { params });
@@ -82,42 +89,50 @@ export default function EventListing() {
     fetchEvents();
   }, [searchParams, currentPage]);
 
+  const updateSearchParam = (key, value) => {
+    const newParams = new URLSearchParams(searchParams);
+    if (value) {
+      newParams.set(key, value);
+    } else {
+      newParams.delete(key);
+    }
+    newParams.set('page', '1');
+    setCurrentPage(1);
+    setSearchParams(newParams);
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    updateSearchParam('search', searchQuery.trim());
+  };
+
+  const handleDateFilterSubmit = (e) => {
+    e.preventDefault();
     const newParams = new URLSearchParams(searchParams);
-    if (searchQuery.trim()) {
-      newParams.set('search', searchQuery.trim());
-    } else {
-      newParams.delete('search');
-    }
+    if (startDate) newParams.set('start_date', startDate);
+    else newParams.delete('start_date');
+    
+    if (endDate) newParams.set('end_date', endDate);
+    else newParams.delete('end_date');
+    
     newParams.set('page', '1');
     setCurrentPage(1);
     setSearchParams(newParams);
   };
 
-  const handleFormatChange = (format) => {
+  const clearDateFilter = () => {
+    setStartDate('');
+    setEndDate('');
     const newParams = new URLSearchParams(searchParams);
-    if (format) {
-      newParams.set('type', format);
-    } else {
-      newParams.delete('type');
-    }
+    newParams.delete('start_date');
+    newParams.delete('end_date');
     newParams.set('page', '1');
     setCurrentPage(1);
     setSearchParams(newParams);
   };
 
-  const handleCategoryChange = (catSlug) => {
-    const newParams = new URLSearchParams(searchParams);
-    if (catSlug) {
-      newParams.set('category', catSlug);
-    } else {
-      newParams.delete('category');
-    }
-    newParams.set('page', '1');
-    setCurrentPage(1);
-    setSearchParams(newParams);
-  };
+  const handleFormatChange = (format) => updateSearchParam('type', format);
+  const handleCategoryChange = (catSlug) => updateSearchParam('category', catSlug);
 
   const requestLocation = () => {
     if (locationLocked) return;
@@ -154,13 +169,7 @@ export default function EventListing() {
 
   const handleRadiusChange = (newRadius) => {
     setRadius(newRadius);
-    if (locationLocked) {
-      const newParams = new URLSearchParams(searchParams);
-      newParams.set('radius', newRadius);
-      newParams.set('page', '1');
-      setCurrentPage(1);
-      setSearchParams(newParams);
-    }
+    if (locationLocked) updateSearchParam('radius', newRadius);
   };
 
   const resetRadar = () => {
@@ -172,7 +181,17 @@ export default function EventListing() {
     newParams.delete('latitude');
     newParams.delete('longitude');
     newParams.delete('radius');
+    newParams.delete('search');
+    newParams.delete('start_date');
+    newParams.delete('end_date');
+    newParams.delete('category');
+    newParams.delete('type');
     newParams.set('page', '1');
+    
+    setSearchQuery('');
+    setStartDate('');
+    setEndDate('');
+    
     setCurrentPage(1);
     setSearchParams(newParams);
   };
@@ -181,13 +200,13 @@ export default function EventListing() {
   const selectedFormat = searchParams.get('type');
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-500 overflow-x-hidden selection:bg-[#4E7D5B] selection:text-white">
+    <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0B0F19] text-slate-800 dark:text-slate-100 font-sans transition-colors duration-500 overflow-x-hidden selection:bg-[#4E7D5B] selection:text-white">
       <Navbar />
 
-      {/* Cinematic Glow Orbs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[10%] right-[5%] w-[600px] h-[600px] bg-[#4E7D5B]/5 dark:bg-[#4E7D5B]/2 rounded-full blur-[140px]"></div>
-        <div className="absolute top-[40%] left-[2%] w-[500px] h-[500px] bg-amber-500/3 dark:bg-[#4E7D5B]/3 rounded-full blur-[120px]"></div>
+      {/* Cinematic Glowing Backdrop */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-10%] right-[-5%] w-[800px] h-[800px] bg-[#4E7D5B]/5 dark:bg-[#4E7D5B]/[0.02] rounded-full blur-[150px]"></div>
+        <div className="absolute top-[30%] left-[-10%] w-[600px] h-[600px] bg-amber-500/5 dark:bg-amber-500/[0.02] rounded-full blur-[150px]"></div>
       </div>
 
       {/* Top Promoted Carousel (BookMyShow Style) */}
@@ -273,294 +292,383 @@ export default function EventListing() {
                 ></button>
               ))}
             </div>
-
           </div>
         </section>
       )}
 
-      <section className={`pb-24 px-6 md:px-12 max-w-7xl mx-auto relative z-10 ${promotedEvents.length > 0 ? 'pt-12' : 'pt-32'}`}>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-12 items-start">
+      <div className={`relative z-10 pb-20 max-w-[1400px] mx-auto px-6 md:px-10 lg:px-12 flex flex-col lg:flex-row gap-10 ${promotedEvents.length > 0 ? 'pt-4' : 'pt-28'}`}>
+        
+        {/* Mobile Filter Toggle */}
+        <div className="lg:hidden flex items-center justify-between mb-4">
+          <h1 className="text-3xl font-serif font-black tracking-tight text-slate-900 dark:text-white">Discover</h1>
+          <button 
+            onClick={() => setShowFilters(!showFilters)}
+            className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 rounded-full border border-slate-200 dark:border-slate-800 shadow-sm text-sm font-bold"
+          >
+            <Filter className="w-4 h-4" /> Filters
+          </button>
+        </div>
+
+        {/* --- LEFT SIDEBAR (Filters) --- */}
+        <aside className={`${showFilters ? 'block' : 'hidden'} lg:block w-full lg:w-[320px] shrink-0 space-y-6 lg:sticky lg:top-28 h-max animate-fade-in`}>
           
-          {/* Sidebar Filters */}
-          <aside className="space-y-8 lg:sticky lg:top-28 text-left">
-            {/* Search */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Search Ecosystem</h3>
-              <form onSubmit={handleSearchSubmit} className="relative">
-                <input 
-                  type="text" 
-                  placeholder="Keywords, hosts..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 focus:border-[#4E7D5B] focus:ring-0 text-xs font-bold text-slate-800 dark:text-slate-200 py-3.5 pl-4 pr-10 rounded-xl outline-none" 
-                />
-                <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#4E7D5B] cursor-pointer">
-                  <Search className="w-4 h-4" />
-                </button>
-              </form>
+          <div className="hidden lg:block mb-8">
+            <h1 className="text-4xl lg:text-5xl font-serif font-black tracking-tight text-slate-900 dark:text-white mb-2 leading-none">Discover<br/>Experiences</h1>
+            <div className="h-1 w-12 bg-gradient-to-r from-[#4E7D5B] to-emerald-400 rounded-full mt-4"></div>
+          </div>
+
+          {/* Search Box */}
+          <div className="bg-white/70 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none space-y-4">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">Search Events</h3>
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <input 
+                type="text" 
+                placeholder="Keywords, hosts, venues..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-100/50 dark:bg-slate-950/50 border border-slate-200/50 dark:border-slate-800 focus:border-[#4E7D5B] focus:ring-1 focus:ring-[#4E7D5B] text-sm font-medium text-slate-800 dark:text-slate-200 py-3.5 pl-4 pr-12 rounded-2xl outline-none transition-all placeholder:text-slate-400" 
+              />
+              <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-slate-200/50 dark:bg-slate-800 hover:bg-[#4E7D5B] hover:text-white text-slate-500 rounded-xl transition-colors cursor-pointer">
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+
+          {/* Date Range Filter (NEW) */}
+          <div className="bg-white/70 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">Date Range</h3>
+              <CalendarRange className="w-3.5 h-3.5 text-slate-400" />
             </div>
-
-            {/* Categories */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Domain Spheres</h3>
-              <div className="flex flex-col gap-1.5">
-                <button 
-                  onClick={() => handleCategoryChange(null)}
-                  className={`flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-left ${
-                    !selectedCategory ? 'bg-[#4E7D5B]/10 text-[#4E7D5B]' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/55'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Compass className="w-4 h-4" />
-                    All Spheres
-                  </span>
-                </button>
-
-                {categories.map(cat => (
-                  <button 
-                    key={cat.id}
-                    onClick={() => handleCategoryChange(cat.slug)}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-left ${
-                      selectedCategory === cat.slug ? 'bg-[#4E7D5B]/10 text-[#4E7D5B]' : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/55'
-                    }`}
-                  >
-                    <span>{cat.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Format Switcher */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Experience Format</h3>
-              <div className="grid grid-cols-3 gap-2">
-                <button 
-                  onClick={() => handleFormatChange(null)}
-                  className={`px-3 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-widest text-center transition cursor-pointer ${
-                    !selectedFormat ? 'bg-[#4E7D5B] text-white border-transparent' : 'bg-slate-50 dark:bg-slate-950 border-slate-100 dark:border-slate-850 text-slate-500 hover:border-[#4E7D5B]/20'
-                  }`}
-                >
-                  All
-                </button>
-                <button 
-                  onClick={() => handleFormatChange('physical')}
-                  className={`px-3 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-widest text-center transition cursor-pointer ${
-                    selectedFormat === 'physical' ? 'bg-[#4E7D5B] text-white border-transparent' : 'bg-slate-50 dark:bg-slate-950 border-slate-100 dark:border-slate-850 text-slate-500 hover:border-[#4E7D5B]/20'
-                  }`}
-                >
-                  Physical
-                </button>
-                <button 
-                  onClick={() => handleFormatChange('online')}
-                  className={`px-3 py-2.5 rounded-xl border text-[9px] font-black uppercase tracking-widest text-center transition cursor-pointer ${
-                    selectedFormat === 'online' ? 'bg-[#4E7D5B] text-white border-transparent' : 'bg-slate-50 dark:bg-slate-950 border-slate-100 dark:border-slate-850 text-slate-500 hover:border-[#4E7D5B]/20'
-                  }`}
-                >
-                  Online
-                </button>
-              </div>
-            </div>
-
-            {/* Geolocation lock radar */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Nearby Radar</h3>
-                {locationLocked && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>}
-              </div>
-
-              {locationLocked && (
-                <div className="p-3 bg-[#4E7D5B]/5 border border-[#4E7D5B]/10 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">SCAN RANGE</span>
-                    <span className="text-xs font-black text-[#4E7D5B]">{radius} KM</span>
-                  </div>
+            
+            <form onSubmit={handleDateFilterSubmit} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase ml-1">From</label>
                   <input 
-                    type="range" 
-                    min="5" 
-                    max="1000" 
-                    step="5" 
-                    value={radius} 
-                    onChange={(e) => handleRadiusChange(e.target.value)}
-                    className="w-full h-1 bg-slate-100 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#4E7D5B]" 
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full bg-slate-100/50 dark:bg-slate-950/50 border border-slate-200/50 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 p-2.5 rounded-xl outline-none focus:border-[#4E7D5B]"
                   />
                 </div>
-              )}
-
-              <div className="flex gap-2">
-                <button 
-                  onClick={requestLocation}
-                  className="flex-1 px-4 py-3 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white rounded-xl text-[9px] font-black uppercase tracking-widest transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {geoLoading ? (
-                    <span>LOCKING...</span>
-                  ) : (
-                    <>
-                      <Crosshair className="w-3.5 h-3.5" />
-                      <span>{locationLocked ? 'COORDS LOCKED' : 'LOCK LOCATION'}</span>
-                    </>
-                  )}
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase ml-1">To</label>
+                  <input 
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full bg-slate-100/50 dark:bg-slate-950/50 border border-slate-200/50 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 p-2.5 rounded-xl outline-none focus:border-[#4E7D5B]"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex gap-2 pt-1">
+                <button type="submit" className="flex-1 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 dark:hover:bg-white transition-colors shadow-md">
+                  Apply Dates
                 </button>
-
-                {locationLocked && (
-                  <button 
-                    onClick={resetRadar}
-                    className="w-10 h-10 bg-rose-50 dark:bg-rose-950/20 text-rose-600 rounded-xl flex items-center justify-center cursor-pointer hover:bg-rose-100 transition-colors"
-                  >
+                {(startDate || endDate) && (
+                  <button type="button" onClick={clearDateFilter} className="px-3 bg-rose-50 dark:bg-rose-950/30 text-rose-600 rounded-xl hover:bg-rose-100 transition-colors">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
               </div>
-            </div>
-          </aside>
+            </form>
+          </div>
 
-          {/* Events Grid */}
-          <main className="lg:col-span-3 space-y-8 text-left">
+          {/* Categories */}
+          <div className="bg-white/70 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none space-y-4">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">Domains</h3>
+            <div className="flex flex-col gap-1.5">
+              <button 
+                onClick={() => handleCategoryChange(null)}
+                className={`flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all cursor-pointer text-left border ${
+                  !selectedCategory 
+                    ? 'bg-[#4E7D5B]/10 border-[#4E7D5B]/20 text-[#4E7D5B]' 
+                    : 'border-transparent text-slate-500 hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Compass className="w-4 h-4" />
+                  All Domains
+                </span>
+              </button>
+
+              {categories.map(cat => (
+                <button 
+                  key={cat.id}
+                  onClick={() => handleCategoryChange(cat.slug)}
+                  className={`flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-all cursor-pointer text-left border ${
+                    selectedCategory === cat.slug 
+                      ? 'bg-[#4E7D5B]/10 border-[#4E7D5B]/20 text-[#4E7D5B]' 
+                      : 'border-transparent text-slate-500 hover:bg-slate-100/50 dark:hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span>{cat.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Format */}
+          <div className="bg-white/70 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none space-y-4">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">Format</h3>
+            <div className="flex bg-slate-100/50 dark:bg-slate-950 p-1 rounded-xl">
+              <button 
+                onClick={() => handleFormatChange(null)}
+                className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${
+                  !selectedFormat ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                All
+              </button>
+              <button 
+                onClick={() => handleFormatChange('physical')}
+                className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${
+                  selectedFormat === 'physical' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                Physical
+              </button>
+              <button 
+                onClick={() => handleFormatChange('online')}
+                className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${
+                  selectedFormat === 'online' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                Online
+              </button>
+            </div>
+          </div>
+
+          {/* GPS Radar */}
+          <div className="bg-white/70 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none space-y-4 relative overflow-hidden group">
+            {locationLocked && (
+              <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl animate-pulse"></div>
+            )}
             
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <h2 className="text-lg font-serif font-bold text-slate-900 dark:text-white leading-tight">
-                  {selectedCategory ? (
-                    <span>Domain: <span className="text-[#4E7D5B] capitalize">{selectedCategory}</span></span>
-                  ) : searchQuery ? (
-                    <span>Search Results: <span className="text-[#4E7D5B] italic font-serif">"{searchQuery}"</span></span>
-                  ) : (
-                    <span>All Experience Spheres</span>
-                  )}
-                </h2>
-                <p className="text-xs text-slate-400 mt-1">
-                  Showing {firstItem}-{lastItem} of {totalCount} gatherings
-                </p>
-              </div>
+            <div className="flex items-center justify-between relative z-10">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400">Nearby Radar</h3>
+              {locationLocked && <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse"></span>}
             </div>
 
-            {loading ? (
-              <div className="py-24 text-center">
-                <div className="w-10 h-10 border-4 border-[#4E7D5B] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-xs font-black uppercase tracking-widest text-slate-400">Loading experiences...</p>
-              </div>
-            ) : events.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {events.map(evt => {
-                  const spotsLeft = evt.stats.available;
-                  let statusText = 'EXCLUSIVE PASS';
-                  let statusColor = 'bg-slate-950/80 dark:bg-slate-900/80 text-white';
-                  if (spotsLeft <= 0) {
-                    statusText = 'FULLY RESERVED';
-                    statusColor = 'bg-rose-500 text-white';
-                  } else if (spotsLeft < 15) {
-                    statusText = 'LIMITED NODES';
-                    statusColor = 'bg-amber-500 text-white';
-                  }
-
-                  return (
-                    <article key={evt.id} className="premium-card group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-850 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-500 flex flex-col justify-between h-full">
-                      <Link to={`/events/${evt.slug}`} className="flex flex-col justify-between h-full">
-                        <div>
-                          {/* Banner */}
-                          <div className="relative aspect-[16/10] overflow-hidden bg-slate-50 dark:bg-slate-950">
-                            <img 
-                              src={evt.banner} 
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" 
-                              alt={evt.title} 
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"></div>
-
-                            {/* Date Overlay */}
-                            <div className="absolute top-4 left-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-2.5 text-center min-w-[50px] shadow-sm border border-white/20 dark:border-slate-850/20">
-                              <span className="block text-[8px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5 leading-none">
-                                {new Date(evt.start_date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
-                              </span>
-                              <span className="block text-lg font-serif text-slate-900 dark:text-white leading-none font-bold">
-                                {new Date(evt.start_date).getDate()}
-                              </span>
-                            </div>
-
-                            {/* Status badge */}
-                            <div className="absolute top-4 right-4">
-                              <span className={`px-3 py-1.5 rounded-lg text-[8px] font-black tracking-widest ${statusColor} shadow-md`}>
-                                {statusText}
-                              </span>
-                            </div>
-
-                            {/* Price */}
-                            <div className="absolute bottom-4 right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md text-slate-950 dark:text-white px-3.5 py-1.5 rounded-full text-[9px] font-black tracking-widest shadow-sm border border-white/20">
-                              {evt.price_range.min === 0 ? 'FREE' : `FROM ₹${evt.price_range.min.toLocaleString('en-IN')}`}
-                            </div>
-                          </div>
-
-                          {/* Content */}
-                          <div className="p-5 space-y-2.5">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-[#4E7D5B] dark:text-[#8ac99d]">
-                              {evt.category}
-                            </span>
-                            <h4 className="text-base font-serif text-slate-900 dark:text-white font-bold leading-snug group-hover:text-[#4E7D5B] transition-colors line-clamp-2">
-                              {evt.title}
-                            </h4>
-                            <p className="text-slate-500 dark:text-slate-400 text-xs font-serif italic line-clamp-2 leading-relaxed">
-                              {evt.short_description}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="p-5 pt-3 border-t border-slate-50 dark:border-slate-800 flex items-center justify-between mt-auto">
-                          <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#4E7D5B]" />
-                            {evt.venue ? evt.venue.city : 'Global Domain'}
-                          </span>
-                          <span className="text-[9px] font-black text-[#4E7D5B] dark:text-[#8bc99d] uppercase tracking-widest flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                            Book &rarr;
-                          </span>
-                        </div>
-                      </Link>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="py-24 text-center bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 border-dashed rounded-3xl">
-                <div className="w-14 h-14 bg-slate-50 dark:bg-slate-950 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
-                  <Compass className="w-6 h-6" />
+            {locationLocked && (
+              <div className="relative z-10">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Radius</span>
+                  <span className="text-xs font-black text-[#4E7D5B]">{radius} KM</span>
                 </div>
-                <h3 className="text-xl font-serif text-slate-900 dark:text-white mb-1.5 font-bold">The map is empty</h3>
-                <p className="text-xs text-slate-450 dark:text-slate-400 max-w-xs mx-auto mb-6">No gatherings match the selected filter conditions.</p>
+                <input 
+                  type="range" 
+                  min="5" 
+                  max="1000" 
+                  step="5" 
+                  value={radius} 
+                  onChange={(e) => handleRadiusChange(e.target.value)}
+                  className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full appearance-none cursor-pointer accent-[#4E7D5B]" 
+                />
+              </div>
+            )}
+
+            <div className="flex gap-2 relative z-10">
+              <button 
+                onClick={requestLocation}
+                className="flex-1 px-4 py-3 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all hover:scale-[1.02] flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              >
+                {geoLoading ? (
+                  <span className="flex items-center gap-2"><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> LOCKING...</span>
+                ) : (
+                  <>
+                    <Crosshair className="w-3.5 h-3.5" />
+                    <span>{locationLocked ? 'LOCKED' : 'GPS LOCK'}</span>
+                  </>
+                )}
+              </button>
+
+              {locationLocked && (
                 <button 
                   onClick={resetRadar}
-                  className="px-6 py-3 bg-[#4E7D5B] text-white rounded-full text-[9px] font-black uppercase tracking-widest hover:bg-[#3D6449] transition shadow-md cursor-pointer"
+                  className="w-10 h-10 bg-rose-50 dark:bg-rose-950/30 text-rose-600 border border-rose-100 dark:border-rose-900/50 rounded-xl flex items-center justify-center cursor-pointer hover:bg-rose-100 transition-colors shrink-0"
                 >
-                  Clear Filters
+                  <Trash2 className="w-4 h-4" />
                 </button>
-              </div>
-            )}
+              )}
+            </div>
+          </div>
 
-            {/* Pagination */}
-            {lastPage > 1 && (
-              <div className="pt-10 flex justify-center items-center gap-4">
-                <button 
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="p-2 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-400 disabled:opacity-30 cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                  Page {currentPage} of {lastPage}
+          <button 
+            onClick={resetRadar}
+            className="w-full py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors"
+          >
+            Clear All Filters
+          </button>
+
+        </aside>
+
+        {/* --- RIGHT CONTENT (Events) --- */}
+        <main className="flex-1 space-y-8 animate-slide-up" style={{ animationDelay: '0.1s' }}>
+          
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 className="text-xl lg:text-2xl font-serif font-bold text-slate-900 dark:text-white leading-tight">
+                {selectedCategory ? (
+                  <span><span className="text-[#4E7D5B] capitalize">{selectedCategory}</span> Experiences</span>
+                ) : searchQuery ? (
+                  <span>Search: <span className="text-[#4E7D5B] italic font-serif">"{searchQuery}"</span></span>
+                ) : (
+                  <span>All Experiences</span>
+                )}
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 font-medium">
+                Displaying {firstItem}-{lastItem} of {totalCount} results
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
+              {startDate && endDate && (
+                <span className="px-3 py-1.5 bg-[#4E7D5B]/10 text-[#4E7D5B] rounded-full text-[10px] uppercase tracking-widest border border-[#4E7D5B]/20">
+                  {new Date(startDate).toLocaleDateString(undefined, {month:'short', day:'numeric'})} - {new Date(endDate).toLocaleDateString(undefined, {month:'short', day:'numeric'})}
                 </span>
-                <button 
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, lastPage))}
-                  disabled={currentPage === lastPage}
-                  className="p-2 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-400 disabled:opacity-30 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+              )}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="py-32 flex flex-col items-center justify-center">
+              <div className="w-12 h-12 border-4 border-[#4E7D5B] border-t-transparent rounded-full animate-spin mb-6 shadow-lg shadow-[#4E7D5B]/20"></div>
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 animate-pulse">Scanning Ecosystem...</p>
+            </div>
+          ) : events.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {events.map((evt, i) => {
+                const spotsLeft = evt.stats.available;
+                let statusText = 'EXCLUSIVE PASS';
+                let statusColor = 'bg-slate-900/90 text-white backdrop-blur-md border border-white/10';
+                if (spotsLeft <= 0) {
+                  statusText = 'FULLY RESERVED';
+                  statusColor = 'bg-rose-500/90 text-white backdrop-blur-md border border-rose-400/20';
+                } else if (spotsLeft < 15) {
+                  statusText = 'LIMITED NODES';
+                  statusColor = 'bg-amber-500/90 text-white backdrop-blur-md border border-amber-400/20';
+                }
+
+                return (
+                  <article 
+                    key={evt.id} 
+                    className="group relative bg-white dark:bg-slate-900 rounded-[2rem] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-[0_4px_20px_rgb(0,0,0,0.03)] dark:shadow-none hover:shadow-2xl hover:shadow-[#4E7D5B]/10 transition-all duration-500 hover:-translate-y-1 flex flex-col"
+                    style={{ animationDelay: `${i * 0.05}s` }}
+                  >
+                    <Link to={`/events/${evt.slug}`} className="flex flex-col h-full">
+                      {/* Image Banner */}
+                      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img 
+                          src={evt.banner} 
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                          alt={evt.title} 
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-500"></div>
+
+                        {/* Date Badge */}
+                        <div className="absolute top-4 left-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl p-2.5 text-center min-w-[54px] shadow-xl border border-white/20">
+                          <span className="block text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-0.5 leading-none">
+                            {new Date(evt.start_date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase()}
+                          </span>
+                          <span className="block text-xl font-serif text-slate-900 dark:text-white leading-none font-bold">
+                            {new Date(evt.start_date).getDate()}
+                          </span>
+                        </div>
+
+                        {/* Status Badge */}
+                        <div className="absolute top-4 right-4">
+                          <span className={`px-3 py-1.5 rounded-xl text-[8px] font-black tracking-[0.15em] ${statusColor} shadow-lg flex items-center gap-1`}>
+                            {spotsLeft <= 0 && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>}
+                            {statusText}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Card Content */}
+                      <div className="p-6 flex flex-col flex-1 bg-white dark:bg-slate-900">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-[9px] font-black uppercase tracking-[0.15em] text-[#4E7D5B]">
+                            {evt.category}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg">
+                            {evt.price_range.min === 0 ? 'FREE' : `₹${evt.price_range.min.toLocaleString()}`}
+                          </span>
+                        </div>
+                        
+                        <h4 className="text-lg font-serif text-slate-900 dark:text-white font-bold leading-snug group-hover:text-[#4E7D5B] transition-colors line-clamp-2 mb-3">
+                          {evt.title}
+                        </h4>
+                        
+                        <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed line-clamp-2 mb-6">
+                          {evt.short_description}
+                        </p>
+
+                        <div className="mt-auto pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            <MapPin className="w-3.5 h-3.5 text-[#4E7D5B]" />
+                            {evt.venue ? evt.venue.city : 'Virtual'}
+                          </div>
+                          
+                          <div className="w-8 h-8 rounded-full bg-[#4E7D5B]/10 flex items-center justify-center text-[#4E7D5B] group-hover:bg-[#4E7D5B] group-hover:text-white transition-colors">
+                            <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-24 text-center bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 border-dashed rounded-[3rem] shadow-sm max-w-2xl mx-auto">
+              <div className="w-16 h-16 bg-slate-50 dark:bg-slate-950 rounded-2xl flex items-center justify-center mx-auto mb-6 text-slate-300">
+                <Compass className="w-8 h-8" />
               </div>
-            )}
+              <h3 className="text-2xl font-serif text-slate-900 dark:text-white mb-2 font-bold tracking-tight">Ecosystem Empty</h3>
+              <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8 leading-relaxed">
+                We couldn't locate any gatherings matching your specific domain, dates, or radar coordinates.
+              </p>
+              <button 
+                onClick={resetRadar}
+                className="px-8 py-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-black uppercase tracking-[0.15em] hover:bg-slate-800 dark:hover:bg-slate-200 transition-all shadow-xl shadow-slate-900/10 cursor-pointer"
+              >
+                Reset All Filters
+              </button>
+            </div>
+          )}
 
-          </main>
+          {/* Pagination */}
+          {lastPage > 1 && (
+            <div className="pt-12 pb-8 flex justify-center items-center gap-3">
+              <button 
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 disabled:opacity-30 hover:border-[#4E7D5B] hover:text-[#4E7D5B] transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              
+              <div className="px-6 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
+                <span className="text-xs font-black text-slate-500 uppercase tracking-[0.15em]">
+                  Page <span className="text-slate-900 dark:text-white">{currentPage}</span> of {lastPage}
+                </span>
+              </div>
+              
+              <button 
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, lastPage))}
+                disabled={currentPage === lastPage}
+                className="w-10 h-10 flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-500 disabled:opacity-30 hover:border-[#4E7D5B] hover:text-[#4E7D5B] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
 
-        </div>
-      </section>
-
+        </main>
+      </div>
     </div>
   );
 }

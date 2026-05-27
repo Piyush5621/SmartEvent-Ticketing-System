@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +27,7 @@ class UserProfileController extends Controller
                 'role' => $user->roles->pluck('name')->first() ?? 'user',
                 'is_approved' => $user->is_approved,
                 'two_factor_enabled' => $user->two_factor_enabled,
+                'avatar' => $user->avatar,
             ]
         ]);
     }
@@ -39,9 +41,25 @@ class UserProfileController extends Controller
             'phone' => 'nullable|string|max:20',
             'timezone' => 'required|string',
             'preferred_language' => 'required|string|in:en,hi',
+            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
-        $user->fill($validated);
+        if ($request->hasFile('avatar')) {
+            // Delete old avatar if exists
+            if ($user->avatar) {
+                $oldPath = str_replace('/storage/', '', $user->avatar);
+                Storage::disk('public')->delete($oldPath);
+            }
+            $path = $request->file('avatar')->store('avatars', 'public');
+            $user->avatar = '/storage/' . $path;
+        }
+
+        $user->fill([
+            'name' => $validated['name'],
+            'phone' => $validated['phone'],
+            'timezone' => $validated['timezone'],
+            'preferred_language' => $validated['preferred_language'],
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -63,6 +81,7 @@ class UserProfileController extends Controller
                 'role' => $user->roles->pluck('name')->first() ?? 'user',
                 'is_approved' => $user->is_approved,
                 'two_factor_enabled' => $user->two_factor_enabled,
+                'avatar' => $user->avatar,
             ]
         ]);
     }

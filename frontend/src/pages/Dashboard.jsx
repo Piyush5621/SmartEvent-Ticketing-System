@@ -416,15 +416,32 @@ export default function Dashboard() {
                     key={`day-${day}`}
                     onClick={() => selectDay(day)}
                     disabled={!hasTickets}
-                    className={`aspect-square flex flex-col items-center justify-center rounded-2xl transition-all duration-300 relative group font-sans text-xs ${
+                    className={`aspect-square flex flex-col items-center justify-center rounded-2xl transition-all duration-300 relative group font-sans text-xs overflow-hidden ${
                       hasTickets 
-                        ? 'bg-primary/5 text-primary border border-primary/20 hover:bg-primary hover:text-white hover:border-primary cursor-pointer hover:shadow-lg hover:shadow-primary/20 scale-[1.02] font-black' 
+                        ? 'bg-primary/5 text-primary border border-primary/20 hover:border-primary cursor-pointer hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1 font-black' 
                         : 'text-slate-400 dark:text-slate-500 border border-slate-50 dark:border-slate-800/60 cursor-default'
                     }`}
                   >
-                    <span className="relative z-10 text-sm">{day}</span>
+                    {/* Animated Sliding Banner with Image */}
                     {hasTickets && (
-                      <span className="absolute bottom-2.5 w-1.5 h-1.5 rounded-full bg-[#4E7D5B] group-hover:bg-white z-10 transition-colors animate-pulse"></span>
+                      <div className="absolute inset-0 bg-[#4E7D5B] translate-y-[101%] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] flex items-center justify-center rounded-2xl z-0 overflow-hidden">
+                        {dayTickets[0]?.event_banner && (
+                          <img 
+                            src={dayTickets[0].event_banner.startsWith('http') ? dayTickets[0].event_banner : `http://localhost:8000${dayTickets[0].event_banner}`} 
+                            alt="Event Banner" 
+                            className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-overlay" 
+                          />
+                        )}
+                        <span className="relative z-10 text-[9px] font-black uppercase tracking-widest text-white opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 drop-shadow-md">View</span>
+                      </div>
+                    )}
+                    
+                    <span className={`relative z-10 text-sm transition-colors duration-300 ${hasTickets ? 'group-hover:text-white' : ''}`}>
+                      {day}
+                    </span>
+                    
+                    {hasTickets && (
+                      <span className="absolute bottom-2.5 w-1.5 h-1.5 rounded-full bg-[#4E7D5B] group-hover:bg-white z-10 transition-colors duration-300 group-hover:scale-0"></span>
                     )}
                   </button>
                 );
