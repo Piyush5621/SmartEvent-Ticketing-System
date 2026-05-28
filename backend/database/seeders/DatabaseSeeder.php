@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             EventPromotionPlanSeeder::class,
             DemoEventSeeder::class,
             DemoBookingSeeder::class,
+            PiyushSeeder::class
         ]);
     }
 }
