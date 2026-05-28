@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
-import api from '../services/api';
+import api, { BACKEND_URL } from '../services/api';
 import { Ticket, Menu, X, User, LogOut, ShieldAlert, Briefcase, LayoutDashboard, BarChart3, MessageSquare } from 'lucide-react';
 
 export default function Navbar() {
@@ -137,7 +137,7 @@ export default function Navbar() {
               >
                 <div className="w-10 h-10 rounded-xl bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase shadow-sm overflow-hidden">
                   {user.avatar ? (
-                    <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                    <img src={user.avatar.startsWith('http') ? user.avatar : `${BACKEND_URL}${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
                     user.name.substring(0, 2)
                   )}

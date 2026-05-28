@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import api from '../services/api';
+import api, { BACKEND_URL } from '../services/api';
 import { 
   Ticket, 
   Hourglass, 
@@ -427,7 +427,7 @@ export default function Dashboard() {
                       <div className="absolute inset-0 bg-[#4E7D5B] translate-y-[101%] group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] flex items-center justify-center rounded-2xl z-0 overflow-hidden">
                         {dayTickets[0]?.event_banner && (
                           <img 
-                            src={dayTickets[0].event_banner.startsWith('http') ? dayTickets[0].event_banner : `http://localhost:8000${dayTickets[0].event_banner}`} 
+                            src={dayTickets[0].event_banner.startsWith('http') ? dayTickets[0].event_banner : `${BACKEND_URL}${dayTickets[0].event_banner}`}
                             alt="Event Banner" 
                             className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-overlay" 
                           />

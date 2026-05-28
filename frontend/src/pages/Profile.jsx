@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import SidebarLayout from '../components/SidebarLayout';
-import api from '../services/api';
+import api, { BACKEND_URL } from '../services/api';
 import { 
   User, 
   Lock, 
@@ -302,7 +302,7 @@ export default function Profile() {
                         {avatar ? (
                           <img src={URL.createObjectURL(avatar)} alt="Avatar preview" className="w-full h-full object-cover" />
                         ) : profile?.avatar ? (
-                          <img src={profile.avatar.startsWith('http') ? profile.avatar : `http://localhost:8000${profile.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                          <img src={profile.avatar.startsWith('http') ? profile.avatar : `${BACKEND_URL}${profile.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
                         ) : (
                           <User className="w-8 h-8 text-slate-400" />
                         )}

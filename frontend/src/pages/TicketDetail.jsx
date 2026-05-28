@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import SidebarLayout from '../components/SidebarLayout';
-import api from '../services/api';
+import api, { API_URL } from '../services/api';
 import axios from 'axios';
 import { 
   ArrowLeft, 
@@ -58,7 +58,7 @@ export default function TicketDetail() {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('api_token');
       const response = await axios({
-        url: `http://localhost:8000/api/v1/my-tickets/${ticket.id}/download`,
+        url: `${API_URL}/v1/my-tickets/${ticket.id}/download`,
         method: 'GET',
         responseType: 'blob', // Important
         headers: {

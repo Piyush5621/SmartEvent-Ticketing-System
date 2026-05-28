@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
-import api from '../services/api';
+import api, { BACKEND_URL } from '../services/api';
 import { 
   LayoutDashboard, 
   Ticket, 
@@ -131,7 +131,7 @@ export default function SidebarLayout({ children, type = 'user' }) {
           <ThemeToggle />
           <div className="w-9 h-9 rounded-lg bg-[#4E7D5B]/10 border border-[#4E7D5B]/20 flex items-center justify-center text-[#4E7D5B] font-bold text-xs uppercase overflow-hidden">
             {user.avatar ? (
-              <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={user.avatar.startsWith('http') ? user.avatar : `${BACKEND_URL}${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
             ) : (
               user.name.substring(0, 2)
             )}
@@ -179,7 +179,7 @@ export default function SidebarLayout({ children, type = 'user' }) {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
                   {user.avatar ? (
-                    <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                    <img src={user.avatar.startsWith('http') ? user.avatar : `${BACKEND_URL}${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
                     <User className="w-5 h-5" />
                   )}
@@ -261,7 +261,7 @@ export default function SidebarLayout({ children, type = 'user' }) {
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
                     {user.avatar ? (
-                      <img src={user.avatar.startsWith('http') ? user.avatar : `http://localhost:8000${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                      <img src={user.avatar.startsWith('http') ? user.avatar : `${BACKEND_URL}${user.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
                     ) : (
                       <User className="w-4 h-4" />
                     )}

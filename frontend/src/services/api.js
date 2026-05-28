@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+export const BACKEND_URL = API_URL.replace(/\/api$/, '');
+
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api/v1',
+  baseURL: `${API_URL}/v1`,
   withCredentials: true, // Support session-based cookie sharing (Sanctum SPA)
   headers: {
     'Accept': 'application/json',
@@ -34,7 +37,7 @@ api.interceptors.request.use(async (config) => {
 });
 
 export const getCsrfCookie = () => {
-  return axios.get('http://localhost:8000/sanctum/csrf-cookie', { withCredentials: true });
+  return axios.get(`${BACKEND_URL}/sanctum/csrf-cookie`, { withCredentials: true });
 };
 
 export default api;

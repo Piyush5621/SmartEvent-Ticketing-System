@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import api, { getCsrfCookie } from '../services/api';
+import api, { getCsrfCookie, API_URL } from '../services/api';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 
 export default function Login() {
@@ -216,7 +216,7 @@ export default function Login() {
               </div>
 
               <div className="flex gap-4">
-                <a href={`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api'}/v1/auth/google/redirect`} className="w-full bg-white border border-slate-100 py-4 rounded-full flex items-center justify-center gap-3 hover:bg-slate-50 transition-all shadow-sm">
+                <a href={`${API_URL}/v1/auth/google/redirect`} className="w-full bg-white border border-slate-100 py-4 rounded-full flex items-center justify-center gap-3 hover:bg-slate-50 transition-all shadow-sm">
                   <img src="https://www.google.com/favicon.ico" className="w-4 h-4 grayscale opacity-40" alt="Google" />
                   <span className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Sign in with Google</span>
                 </a>
